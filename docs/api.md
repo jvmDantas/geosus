@@ -21,9 +21,10 @@ export interface TriageRequest {
 }
 
 export type TriageResponse =
-  | { tipo: "alarme"; motivo: string; sinal: string }                    // sinais de alarme (determinístico)
+  | { tipo: "alarme"; motivo: string; sinal: string; cvv?: boolean; cuidados?: string[] } // sinais de alarme (determinístico); cvv → mostrar também "CVV 188"
   | { tipo: "pergunta"; pergunta: string; opcoes?: string[] }            // opcoes: 2..4 respostas rápidas
-  | { tipo: "resultado"; urgencia: Urgencia; servico: Servico; justificativa: string; demo: boolean };
+  | { tipo: "resultado"; urgencia: Urgencia; servico: Servico; justificativa: string; cuidados?: string[]; demo: boolean };
+// cuidados: orientações fixas de `lib/triage/cuidados.ts` (a IA só escolhe a categoria; nunca escreve o texto)
 
 export interface Unidade {
   id: string; nome: string; tipo: TipoUnidade; perfil: Perfil;
@@ -95,7 +96,9 @@ export const TriageAiOutput = z.object({
   urgencia: z.enum(["nao_urgente", "urgente", "emergencia"]).nullable(),
   servico: z.enum(["usf", "upa", "hospital", "pediatria", "maternidade", "samu"]).nullable(),
   justificativa: z.string().max(280).nullable(),
+  cuidado: z.enum(["resfriado", "febre", "corte", "torcao", "dor_abdominal", "dor_cabeca", "vomito_diarreia"]).nullable(),
 });
+// Na implementação os `.max()` saíram do schema (limites aplicados no servidor) para não arriscar rejeição no strict mode.
 // Pós-validação no servidor:
 // tipo "pergunta" sem pergunta → tratar como falha → urgente/UPA
 // tipo "resultado" sem urgencia/servico → falha → urgente/UPA
